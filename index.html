@@ -11,7 +11,7 @@ button{margin-top:12px;width:100%;padding:12px;background:#8c1f28;color:#fff;bor
 .err{color:#8c1f28;font-size:13px;margin-top:10px;display:none}.forgot{display:block;margin:14px auto 0;border:0;background:none;color:#5a6478;text-decoration:underline;font-size:13px;cursor:pointer}.recovery{display:none;background:#f5f2ea;border-radius:8px;padding:12px 14px;font-size:12.5px;color:#5a6478;line-height:1.75;margin-top:12px}
 </style></head><body><div class="box">
 <h1>内部文档 · 需密码查阅</h1><p>本文档已加密，请输入阅读密码。页面所有内容在您的浏览器本地解密，服务器上不保存明文。</p>
-<input id="pw" type="password" placeholder="阅读密码" autocomplete="current-password">
+<span style="position:relative;display:block"><input id="pw" type="password" placeholder="阅读密码" autocomplete="current-password"><span id="pwEye" role="button" tabindex="0" aria-label="显示密码" title="显示密码" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);cursor:pointer;user-select:none;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;color:#8a94a3"><svg id="pwEyeOpen" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><svg id="pwEyeShut" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M2 12s3.5-7 10-7c2.2 0 4.1.8 5.7 2M22 12s-3.5 7-10 7c-2.2 0-4.1-.8-5.7-2"/><path d="M3 3l18 18"/></svg></span></span>
 <button onclick="unlock()">打开文档</button><div class="err" id="err">密码不正确，请重试。</div>
 <button class="forgot" onclick="var r=document.getElementById('recovery');r.style.display=r.style.display==='block'?'none':'block'">忘记密码？</button>
 <div class="recovery" id="recovery">为防止持链接者绕过加密，本网页不提供在线自助重置。请在本人使用的 Kimi Work 中告诉助理“重置董事会阅读密码”，通过本地原始资料重新加密并设置新密码；原链接不变，旧密码随即失效。</div>
@@ -32,4 +32,19 @@ async function unlock(){
  }catch(e){document.getElementById('err').style.display='block';btn.disabled=false;btn.textContent='打开文档'}
 }
 document.getElementById('pw').addEventListener('keydown',function(e){if(e.key==='Enter')unlock()});
+</script><script>
+// 2026-12-02 周老师钦定通用规则：密码可见性切换（事件委托；SVG双图标；键盘可达）
+function __togglePwEye(){
+  var pe=document.getElementById('pw'),eye=document.getElementById('pwEye');
+  if(!pe||!eye)return;
+  var show=pe.type==='password';
+  pe.type=show?'text':'password';
+  var o=document.getElementById('pwEyeOpen'),c=document.getElementById('pwEyeShut');
+  if(o)o.style.display=show?'none':'block';
+  if(c)c.style.display=show?'block':'none';
+  eye.title=show?'隐藏密码':'显示密码';
+  eye.setAttribute('aria-label',eye.title);
+}
+document.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('#pwEye'))__togglePwEye();});
+document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.id==='pwEye'){e.preventDefault();__togglePwEye();}});
 </script></body></html>
