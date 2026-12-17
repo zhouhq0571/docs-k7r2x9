@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>内部文档</title><style>
+body{margin:0;font-family:-apple-system,"PingFang SC",sans-serif;background:#f5f4f0;display:flex;align-items:center;justify-content:center;min-height:100vh}
+.ld{text-align:center;color:#5a6478;font-size:14px;line-height:2}
+.sp{width:30px;height:30px;border:3px solid #e3ded4;border-top-color:#8c1f28;border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+button{display:block;margin:14px auto 0;padding:10px 26px;background:#8c1f28;color:#fff;border:0;border-radius:8px;font-size:15px;cursor:pointer}
+</style></head><body><div class="ld"><div class="sp"></div><div id="msg">正在通过安全通道加载文档…</div></div>
+<script>
+/* 竞速加载：三通道同时发起，谁先成功用谁（各网络环境下最优通道不同）。
+   CDN 通道按内容寻址（@提交号，永不过期）。首次成功后缓存到本地，之后秒开。 */
+var R="zhouhq0571/docs-k7r2x9";
+var MIRRORS=[
+ "content.html",
+ "https://gcore.jsdelivr.net/gh/"+R+"/579ce1c64f7d55f527cfddc015e9052cf45099b9/content.html",
+ "https://cdn.jsdelivr.net/gh/"+R+"/579ce1c64f7d55f527cfddc015e9052cf45099b9/content.html"
+];
+function fail(){document.getElementById('msg').innerHTML='加载失败：当前网络访问较慢。<br><button onclick="load()">重新加载</button>';}
+function render(html){document.open();document.write(html);document.close()}
+function load(){
+ var msg=document.getElementById('msg');
+ msg.textContent='正在通过安全通道加载文档…';
+ function fromCache(){
+  if(!window.caches)return Promise.reject();
+  var hit=caches.match('content.html').then(function(r){return r?r.text():Promise.reject()});
+  var guard=new Promise(function(_,rej){setTimeout(function(){rej(new Error('cache timeout'))},3000)});
+  return Promise.race([hit,guard]);
+ }
+ function fromNetwork(){
+  return new Promise(function(resolve,reject){
+   var pending=MIRRORS.length,resolved=false;
+   var timer=setTimeout(function(){if(!resolved){resolved=true;reject(new Error('timeout'))}},15000);
+   MIRRORS.forEach(function(u){
+    if(resolved)return;
+    fetch(u,{cache:'no-cache'}).then(function(r){
+     if(!r.ok)throw new Error("HTTP "+r.status);
+     if(!resolved){
+      resolved=true;clearTimeout(timer);
+      try{if(window.caches&&u.indexOf('http')!==0)caches.open('doc-v1').then(function(c){c.put('content.html',r.clone())})}catch(e){}
+     }
+     return r.text();
+    }).then(function(html){
+     if(resolved)resolve(html);
+    }).catch(function(){
+     if(--pending===0&&!resolved){clearTimeout(timer);reject(new Error('all failed'))}
+    });
+   });
+  });
+ }
+ fromCache().then(render,function(){fromNetwork().then(render,fail)});
+}
+load();
+</script></body></html>
